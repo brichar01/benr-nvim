@@ -21,9 +21,7 @@ vim.api.nvim_create_user_command("Mermaid", function(opts)
   local lines
 
   -- No range means the cursor, so render the fenced block it sits in.
-  if opts.range == 0 then
-    lines = require("utils.mermaid").fence_lines(0, vim.api.nvim_win_get_cursor(0))
-  end
+  if opts.range == 0 then lines = require("utils.mermaid").fence_lines(0, vim.api.nvim_win_get_cursor(0)) end
   lines = lines or vim.api.nvim_buf_get_lines(0, opts.line1 - 1, opts.line2, false)
 
   local n, out = 0, nil
@@ -32,20 +30,9 @@ vim.api.nvim_create_user_command("Mermaid", function(opts)
     out = string.format("diagram-%d.svg", n)
   until vim.fn.filereadable(out) == 0
 
-  local result = vim.system(
-    -- htmlLabels off so the SVG uses <text> instead of <foreignObject>, which
-    -- rasterizers like ImageMagick (image.nvim's magick_cli) cannot render.
-    {
-      "mmdc",
-      "--input",
-      "-",
-      "--output",
-      out,
-      "--configFile",
-      vim.fs.joinpath(vim.fn.stdpath("config"), "mermaid.json"),
-    },
-    { text = true, stdin = table.concat(lines, "\n") }
-  ):wait()
+  local result = vim
+    .system({ "mmdc", "--input", "-", "--output", out }, { text = true, stdin = table.concat(lines, "\n") })
+    :wait()
 
   if result.code ~= 0 then
     vim.notify((result.stderr or result.stdout or "mmdc failed"):gsub("\n$", ""), vim.log.levels.ERROR)
